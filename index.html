@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF6F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#12090B" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="แต่จะเที่ยว">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<title>เงินไม่มีแต่จะเที่ยว</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script src="config.js"></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<a class="skip-link" href="#mainContent">ข้ามไปยังเนื้อหาหลัก</a>
+<div class="ambient" aria-hidden="true"></div>
+<header class="nav" id="nav">
+  <div class="nav-left">
+    <button class="glass-chip-btn" data-action="open-wallet" aria-label="เปิดกระเป๋าข้อมูลจีนและประโยคสื่อสาร">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18M15 14h3"/></svg>
+      <span>คู่มือจีน</span>
+    </button>
+  </div>
+  <div class="nav-pill">
+    <span class="nav-title" id="navTitle" aria-hidden="true">เงินไม่มีแต่จะเที่ยว</span>
+  </div>
+  <div class="nav-actions">
+    <button class="icon-btn" data-action="open-settings" aria-label="ตั้งค่าทริปและสำรองข้อมูล">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.72 0-1.25.4-1.51 1z"/></svg>
+    </button>
+    <button class="icon-btn" data-action="share" aria-label="แชร์แผนให้เพื่อน">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7.5 7.5 12 3l4.5 4.5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>
+    </button>
+    <button class="icon-btn" data-action="add" aria-label="เพิ่มสถานที่" id="addBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="mainContent" tabindex="-1">
+  <div class="title-block" id="titleBlock">
+    <div class="trip-badge" id="tripBadge"><span class="trip-dot" aria-hidden="true"></span>เซี่ยงไฮ้ 20–23 ม.ค. 2570 <span class="zh" lang="zh">上海</span></div>
+    <h1 id="tripHeading">เงินไม่มีแต่จะเที่ยว</h1>
+    <p class="subtitle"><span id="tripSubtitle">เที่ยวบิน TG662</span> <span id="sync" class="sync" role="status"></span></p>
+  </div>
+
+  <section id="planView">
+    <div class="segmented" role="tablist" aria-label="เลือกวัน" id="days"></div>
+
+    <section id="hero" aria-live="polite"></section>
+
+    <section class="summary card" id="summary"></section>
+
+    <div class="filter-bar">
+      <label class="search-wrap" aria-label="ค้นหาสถานที่">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="planSearch" placeholder="ค้นหาสถานที่, ชื่อจีน, โน้ต…" autocomplete="off">
+      </label>
+      <div class="cat-chips" id="catFilters" role="group" aria-label="กรองตามหมวดหมู่"></div>
+    </div>
+
+    <div class="section-head">
+      <h2 class="section-title">กำหนดการ</h2>
+      <button type="button" class="text-btn small-btn" data-action="open-wallet">วิธีใช้ในจีน / ประโยค</button>
+    </div>
+    <ol class="timeline card" id="timeline"></ol>
+    <p class="footnote">ลากที่ปุ่มขีดสองเส้นเพื่อเปลี่ยนลำดับ แตะวงกลมเพื่อเช็คอินเมื่อไปถึงแล้ว</p>
+
+    <section id="wishlistSection" class="wishlist-wrap"></section>
+  </section>
+
+  <section id="moneyView" hidden>
+    <section class="card money-card" id="moneyConverter"></section>
+    <section class="summary card" id="moneySummary"></section>
+    <div class="section-head">
+      <h2 class="section-title">หารค่าใช้จ่ายกลุ่ม</h2>
+      <button type="button" class="pill tinted compact" data-action="add-expense">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>เพิ่มบิล
+      </button>
+    </div>
+    <section class="card member-card" id="memberManager"></section>
+    <section class="card split-card" id="splitSummary"></section>
+    <section id="expenseList" class="expense-list"></section>
+    <div class="section-head">
+      <h2 class="section-title">งบตั้งไว้รายสถานที่</h2>
+    </div>
+    <section id="plannedList" class="expense-list"></section>
+  </section>
+
+  <section id="prepView" hidden>
+    <section class="summary card" id="prepSummary"></section>
+    <div class="filter-bar">
+      <label class="search-wrap" aria-label="ค้นหารายการเตรียมตัว">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input type="search" id="prepSearch" placeholder="ค้นหาของที่ต้องเตรียม…" autocomplete="off">
+      </label>
+    </div>
+    <div id="checklist"></div>
+    <p class="footnote">แตะข้อความเพื่อแก้ไข กดปุ่มลบทางขวาเพื่อเอาออก</p>
+  </section>
+
+  <section id="docsView" hidden>
+    <div class="docs-actions">
+      <button class="pill filled" data-action="open-upload">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5M5 19h14"/></svg>อัปโหลดเอกสาร / รูป
+      </button>
+      <button class="pill tinted" data-action="print">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19h14"/></svg>ดาวน์โหลด PDF
+      </button>
+      <span class="hint-inline">เลือก “บันทึกเป็น PDF” ในหน้าต่างพิมพ์</span>
+    </div>
+    <article class="report card" id="report"></article>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="เมนูหลัก">
+  <button class="tab" data-action="tab" data-tab="plan" aria-current="page">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg>กำหนดการ
+  </button>
+  <button class="tab" data-action="tab" data-tab="money">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9 8l3 4 3-4M8.5 13h7M8.5 16h7M12 12v6"/></svg>การเงิน
+  </button>
+  <button class="tab" data-action="tab" data-tab="prep">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>เตรียมตัว
+  </button>
+  <button class="tab" data-action="tab" data-tab="docs">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6"/></svg>เอกสาร
+  </button>
+</nav>
+
+<input type="file" id="filePicker" accept="image/*,application/pdf,.pdf" multiple hidden>
+<input type="file" id="importPicker" accept="application/json,.json" hidden>
+
+<dialog class="sheet" id="detail" aria-labelledby="detailTitle"></dialog>
+
+<dialog class="sheet" id="editor" aria-labelledby="editorTitle">
+  <form method="dialog" id="editorForm" novalidate>
+    <div class="sheet-bar">
+      <button type="button" class="text-btn" data-action="close">ยกเลิก</button>
+      <h2 id="editorTitle">เพิ่มสถานที่</h2>
+      <button type="submit" class="text-btn strong">บันทึก</button>
+    </div>
+    <div class="sheet-body">
+      <div class="preview" id="preview"></div>
+      <div class="cover-actions">
+        <button type="button" class="pill tinted" data-action="pick-cover">เลือกรูปจากเครื่อง</button>
+        <button type="button" class="pill tinted" data-action="clear-cover" id="clearCover" hidden>ลบรูป</button>
+      </div>
+      <input type="file" id="coverPicker" accept="image/*" hidden>
+      <fieldset class="group">
+        <label class="field"><span>ชื่อสถานที่ <em class="req" aria-hidden="true">*</em></span><input name="title" required aria-required="true" placeholder="เช่น เดอะบันด์" autocomplete="off"></label>
+        <label class="field"><span>ชื่อภาษาอังกฤษ</span><input name="en" placeholder="The Bund" lang="en" autocomplete="off"></label>
+        <label class="field"><span>ชื่อภาษาจีน</span><input name="zh" placeholder="外滩" lang="zh" autocomplete="off"></label>
+      </fieldset>
+      <p class="hint">ชื่อภาษาจีนใช้ค้นหาใน Amap/Apple Maps และแสดงให้คนขับดู ชื่อทั้ง 3 ภาษาจะแสดงในรายงานหน้าเอกสาร</p>
+      <fieldset class="group">
+        <label class="field"><span>วัน</span><select name="day" id="daySelect"></select></label>
+        <label class="field"><span>หมวดหมู่</span>
+          <select name="cat" id="catSelect">
+            <option value="spot">ที่เที่ยว</option>
+            <option value="food">อาหาร / คาเฟ่</option>
+            <option value="transit">เดินทาง</option>
+            <option value="hotel">ที่พัก</option>
+            <option value="shop">ช็อปปิ้ง</option>
+          </select>
+        </label>
+        <label class="field"><span>เวลา</span><input name="time" type="time"></label>
+        <label class="field"><span>เปิด–ปิด</span><input name="hours" placeholder="10:00–22:00"></label>
+        <label class="field"><span>การเดินทาง</span><input name="travel" placeholder="เดิน 15 นาที"></label>
+      </fieldset>
+      <fieldset class="group">
+        <label class="field"><span>งบตั้งไว้ (หยวน)</span><input name="cost" inputmode="decimal" placeholder="0"></label>
+        <label class="field"><span>จ่ายจริง (หยวน)</span><input name="actual" inputmode="decimal" placeholder="0"></label>
+        <label class="field"><span>คนจ่าย (หารกลุ่ม)</span><select name="paidBy" id="paidBySelect"></select></label>
+      </fieldset>
+      <details class="more-fields">
+        <summary>ตัวเลือกเพิ่มเติม: พิกัด ลิงก์แผนที่ ลิงก์รูป</summary>
+      <fieldset class="group">
+        <label class="field stack"><span>พิกัด (ใช้คำนวณเวลาเดินทาง)</span><input name="ll" inputmode="decimal" placeholder="31.2353, 121.4876 (ว่างไว้ ระบบหาจากชื่อให้)" autocomplete="off"></label>
+        <label class="field stack"><span>ลิงก์ Google Maps</span><input name="gmaps" type="url" inputmode="url" placeholder="ไม่ใส่ก็ได้ ระบบค้นหาจากชื่อให้" autocomplete="off"></label>
+        <label class="field stack"><span>ลิงก์รูป (ไม่บังคับ)</span><input name="photo" type="url" inputmode="url" placeholder="https://… (วางลิงก์รูปจากเว็บได้)" autocomplete="off"></label>
+      </fieldset>
+      </details>
+      <fieldset class="group">
+        <label class="field stack"><span>โน้ต</span><textarea name="note" rows="3" placeholder="เมนูที่อยากกิน จุดถ่ายรูป ฯลฯ"></textarea></label>
+      </fieldset>
+      <p class="error" id="formError" role="alert"></p>
+      <button type="button" class="danger-btn" data-action="delete" id="deleteBtn">ลบสถานที่นี้</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="wallet" aria-labelledby="walletTitle">
+  <div class="sheet-bar">
+    <button type="button" class="text-btn" data-action="close">ปิด</button>
+    <h2 id="walletTitle">คู่มือจีน &amp; Travel Wallet</h2>
+    <span></span>
+  </div>
+  <div class="sheet-body" id="walletBody"></div>
+</dialog>
+
+<dialog class="sheet" id="settings" aria-labelledby="settingsTitle">
+  <form method="dialog" id="settingsForm" novalidate>
+    <div class="sheet-bar">
+      <button type="button" class="text-btn" data-action="close">ยกเลิก</button>
+      <h2 id="settingsTitle">ตั้งค่าทริป &amp; สำรองข้อมูล</h2>
+      <button type="submit" class="text-btn strong">บันทึก</button>
+    </div>
+    <div class="sheet-body" id="settingsBody"></div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="expenseModal" aria-labelledby="expenseTitle">
+  <form method="dialog" id="expenseForm" novalidate>
+    <div class="sheet-bar">
+      <button type="button" class="text-btn" data-action="close">ยกเลิก</button>
+      <h2 id="expenseTitle">เพิ่มค่าใช้จ่ายกลุ่ม</h2>
+      <button type="submit" class="text-btn strong">บันทึก</button>
+    </div>
+    <div class="sheet-body">
+      <fieldset class="group">
+        <label class="field"><span>รายการ <em class="req" aria-hidden="true">*</em></span><input name="title" required placeholder="เช่น ค่า DiDi / มื้อเย็น" autocomplete="off"></label>
+        <label class="field"><span>จำนวนเงิน (หยวน) <em class="req" aria-hidden="true">*</em></span><input name="amount" inputmode="decimal" placeholder="0" required></label>
+        <label class="field"><span>คนจ่าย</span><select name="paidBy" id="expPaidBy"></select></label>
+      </fieldset>
+      <p class="hint">หารเท่ากันให้สมาชิกที่เลือก:</p>
+      <div class="group split-members" id="expSplitMembers"></div>
+      <fieldset class="group">
+        <label class="field stack"><span>โน้ตเพิ่มเติม</span><input name="note" placeholder="รายละเอียดบิล (ถ้ามี)" autocomplete="off"></label>
+      </fieldset>
+      <p class="error" id="expError" role="alert"></p>
+      <button type="button" class="danger-btn" data-action="delete-expense" id="deleteExpBtn" hidden>ลบบิลนี้</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="sheet" id="uploadModal" aria-labelledby="uploadTitle">
+  <div class="sheet-bar">
+    <button type="button" class="text-btn" data-action="close">ปิด</button>
+    <h2 id="uploadTitle">อัปโหลดเอกสาร / รูป</h2>
+    <span></span>
+  </div>
+  <div class="sheet-body">
+    <fieldset class="group">
+      <label class="field stack">
+        <span>แนบเข้ากับหมวด / สถานที่</span>
+        <select id="uploadTarget"></select>
+      </label>
+    </fieldset>
+    <p class="hint">รองรับรูปภาพ (ย่ออัตโนมัติ) และไฟล์ PDF ขนาดไม่เกิน 10 MB ต่อไฟล์</p>
+    <button type="button" class="pill filled" style="width:100%" data-action="pick-upload">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>เลือกไฟล์จากเครื่อง
+    </button>
+  </div>
+</dialog>
+
+<dialog class="driver" id="driver" aria-label="การ์ดข้อความภาษาจีนขนาดใหญ่">
+  <div class="driver-inner">
+    <span class="driver-ask" id="driverAsk" lang="zh">请带我去</span>
+    <span class="driver-zh" id="driverZh" lang="zh"></span>
+    <span class="driver-th" id="driverTh"></span>
+    <div class="driver-btns">
+      <button type="button" class="pill tinted" data-action="copy-driver">คัดลอกภาษาจีน</button>
+      <button type="button" class="pill filled" data-action="close">ปิดหน้าต่าง</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="viewer" id="viewer" aria-label="ดูไฟล์แบบเต็มจอ">
+  <div class="viewer-bar">
+    <button type="button" class="text-btn" data-action="close">เสร็จ</button>
+    <span class="viewer-name" id="viewerName"></span>
+    <button type="button" class="icon-btn danger" data-action="delete-file" aria-label="ลบไฟล์นี้">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>
+    </button>
+  </div>
+  <div class="viewer-stage" id="viewerStage"></div>
+  <div class="viewer-foot">
+    <button type="button" class="icon-btn" data-action="file-step" data-step="-1" aria-label="ไฟล์ก่อนหน้า" id="prevFile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <a class="text-btn" id="viewerOpen" target="_blank" rel="noopener">เปิดหรือบันทึกไฟล์</a>
+    <button type="button" class="icon-btn" data-action="file-step" data-step="1" aria-label="ไฟล์ถัดไป" id="nextFile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite">
+  <span id="toastMsg"></span>
+  <button type="button" class="toast-undo" id="toastUndo" hidden>เลิกทำ</button>
+</div>
+</body>
+</html>

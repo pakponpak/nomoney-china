@@ -1,0 +1,16 @@
+{
+  "name": "เงินไม่มีแต่จะเที่ยว",
+  "short_name": "แต่จะเที่ยว",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FAF6F6",
+  "theme_color": "#C8102E",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

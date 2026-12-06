@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 240" role="img" aria-label="มาสคอตนักเที่ยว">
+  <!-- body: white camisole -->
+  <path d="M46 240c0-52 26-78 66-78s66 26 66 78z" fill="#F4C9A8"/>
+  <path d="M62 240c2-34 10-54 22-62l28 26 28-26c12 8 20 28 22 62z" fill="#FFF8EE"/>
+  <path d="M84 178l28 26 28-26" fill="none" stroke="#E8D7C5" stroke-width="3"/>
+  <path d="M74 214c8-8 14-4 16 2M150 214c-8-8-14-4-16 2" fill="none" stroke="#B5493F" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="92" cy="218" r="3.5" fill="#B5493F"/><circle cx="132" cy="218" r="3.5" fill="#B5493F"/>
+  <!-- bag strap -->
+  <path d="M60 240c4-40 14-66 30-80" fill="none" stroke="#7C7A5E" stroke-width="10" stroke-linecap="round"/>
+  <!-- neck -->
+  <rect x="98" y="138" width="28" height="30" rx="12" fill="#E9B590"/>
+  <!-- hair back -->
+  <path d="M42 112c0-56 30-86 70-86s70 30 70 86v52c-16 8-34 6-44-2H86c-10 8-28 10-44 2z" fill="#4A2A22"/>
+  <!-- face -->
+  <ellipse cx="112" cy="104" rx="46" ry="52" fill="#F4C9A8"/>
+  <!-- fringe -->
+  <path d="M62 98c4-40 26-60 52-60 30 0 50 22 52 58-18-4-34-16-44-34-10 20-34 34-60 36z" fill="#5A3328"/>
+  <!-- oval glasses -->
+  <g fill="rgba(255,255,255,.35)" stroke="#1E1A1A" stroke-width="5">
+    <ellipse cx="88" cy="106" rx="20" ry="14"/>
+    <ellipse cx="136" cy="106" rx="20" ry="14"/>
+  </g>
+  <path d="M108 104c3-3 5-3 8 0" fill="none" stroke="#1E1A1A" stroke-width="4"/>
+  <!-- eyes (smiling) -->
+  <path d="M80 108c4-5 10-5 14 0M128 108c4-5 10-5 14 0" fill="none" stroke="#2B1E1A" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- cheeks -->
+  <ellipse cx="76" cy="128" rx="9" ry="5" fill="#F09A8A" opacity=".55"/>
+  <ellipse cx="148" cy="128" rx="9" ry="5" fill="#F09A8A" opacity=".55"/>
+  <!-- smile -->
+  <path d="M98 134c8 9 20 9 28 0" fill="#fff" stroke="#9C3B33" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
