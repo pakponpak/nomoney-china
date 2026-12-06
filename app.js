@@ -1,7 +1,7 @@
 import {
   sumCost, sumActual, toThb, amapUrl, appleMapsUrl, cityLatLng, parseLatLng, safeImageUrl, pickNewer,
   yuan, thb, moneyPair, moveInDay, placeByTime, timeGapMinutes, formatGap,
-  CATEGORIES, inferCategory, calcSplit, renameMemberRefs, gmapsUrl
+  CATEGORIES, inferCategory, calcSplit, renameMemberRefs, gmapsUrl, diffStops
 } from './lib.js';
 import { prepare, putBlob, getBlob, delBlob, upload, srcFor, toWebp, supabaseHeaders } from './files.js';
 import { estimateLeg } from './travel.js';
@@ -281,20 +281,27 @@ const sync = {
           toast('อัปเดตแผนล่าสุดจากเพื่อนแล้ว');
         } else {
           await this.save();
+          state.loadedRemoteAt = state.updatedAt; persistLocal();
         }
-      } else if (pickNewer(local, remote) !== local) {
+      } else if (pickNewer(local, remote) !== local || (remote && !joined && remote.updatedAt === state.updatedAt)) {
+        // newer on the server, or first contact with an untouched trip: take the server's copy (same stop ids for everyone)
         this.applyRemote(remote);
       } else if (!remote || remote.updatedAt < state.updatedAt) {
         await this.save();
+        state.loadedRemoteAt = state.updatedAt; persistLocal();
       } else if (remote) {
         state.loadedRemoteAt = remote.updatedAt;
         persistLocal();
       }
       this.status('ซิงก์แล้ว', 'ok');
+      if (remote || state.loadedRemoteAt) markJoined(); // nothing on the server yet = nothing shared to compare against
       retryUploads();
     } catch { this.status('ออฟไลน์ บันทึกในเครื่องไว้ก่อน', 'err'); }
   },
   applyRemote(remote) {
+    // a friend's edit (not our first download of this trip): note what changed in the itinerary
+    if (joined && remote.stops) addNotes(diffStops(state.stops, remote.stops), remote.updatedAt);
+    markJoined();
     if (remote.trip) state.trip = normalizeTrip(remote.trip);
     state.stops = (remote.stops || []).map((s) => ({ files: [], en: '', actual: 0, paidBy: '', ...s, ...seedLL(s), cat: inferCategory(s) }));
     state.expenses = remote.expenses || state.expenses;
@@ -331,6 +338,61 @@ const sync = {
     });
   }
 };
+
+// ---------- notifications: friends' adds / moves / deletes (kept on this device) ----------
+const NOTES_KEY = 'sh-trip-notes';
+const storedNotes = (() => { try { return JSON.parse(localStorage.getItem(NOTES_KEY)); } catch { return null; } })();
+let notes = storedNotes?.tripId === state.tripId ? storedNotes.list : [];
+// true once this device holds a synced copy of this trip; before that, a download isn't "a friend's change"
+let joined = storedNotes?.tripId === state.tripId;
+const markJoined = () => { if (!joined) { joined = true; saveNotes(); } };
+const saveNotes = () => { try { localStorage.setItem(NOTES_KEY, JSON.stringify({ tripId: state.tripId, list: notes })); } catch {} renderBell(); };
+function addNotes(changes, at) {
+  if (!changes.length) return;
+  if (changes.length > 6) { // a reset / import / big rework: one summary note instead of a flood
+    const n = (k) => changes.filter((c) => c.kind === k).length;
+    notes = [{ id: crypto.randomUUID(), kind: 'bulk', at: at || Date.now(), read: false, title: '',
+      counts: { add: n('add'), remove: n('remove'), move: n('move') + n('reorder') } }, ...notes].slice(0, 60);
+    saveNotes();
+    return;
+  }
+  const fresh = changes.map((c) => ({
+    id: crypto.randomUUID(), kind: c.kind, at: at || Date.now(), read: false,
+    stopId: c.stop.id, title: c.stop.title, day: c.stop.day, time: c.stop.time || '',
+    fromDay: c.from?.day, fromTime: c.from?.time || '',
+    snapshot: c.kind === 'remove' ? c.stop : undefined // lets the reader put a deleted stop back
+  }));
+  notes = [...fresh, ...notes].slice(0, 60);
+  saveNotes();
+}
+const dayName = (d) => d === -1 ? 'รายการสำรอง' : `${state.trip.days[d]?.label || `วันที่ ${d + 1}`}${state.trip.days[d]?.date ? ` (${state.trip.days[d].date})` : ''}`;
+const when = (d, t) => `${dayName(d)}${t ? ` เวลา ${t}` : ''}`;
+function noteText(n) {
+  const t = `“${n.title}”`;
+  if (n.kind === 'add') return `เพิ่ม ${t} ใน${when(n.day, n.time)}`;
+  if (n.kind === 'remove') return `ลบ ${t} ออกจาก${when(n.day, n.time)}`;
+  if (n.kind === 'move') return n.fromDay === n.day ? `เปลี่ยนเวลา ${t} ใน${dayName(n.day)} จาก ${n.fromTime || '–'} เป็น ${n.time || '–'}`
+    : `ย้าย ${t} จาก${when(n.fromDay, n.fromTime)} ไป${when(n.day, n.time)}`;
+  if (n.kind === 'bulk') return `กำหนดการถูกแก้ไขหลายรายการ: ${[n.counts.add && `เพิ่ม ${n.counts.add}`, n.counts.remove && `ลบ ${n.counts.remove}`, n.counts.move && `ย้าย ${n.counts.move}`].filter(Boolean).join(', ')} รายการ`;
+  return `เปลี่ยนลำดับ ${t} ใน${dayName(n.day)}`;
+}
+const NOTE_ICON = { add: '+', remove: '−', move: '↻', reorder: '↕', bulk: '≡' };
+const stamp = (ms) => new Date(ms).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+function renderBell() {
+  const unread = notes.filter((n) => !n.read).length;
+  $('bellDot').hidden = !unread;
+  $('bellBtn').setAttribute('aria-label', unread ? `การแจ้งเตือน ยังไม่ได้อ่าน ${unread} รายการ` : 'การแจ้งเตือน');
+}
+function renderNotes() {
+  $('readAllBtn').hidden = !notes.some((n) => !n.read);
+  $('notesBody').innerHTML = notes.length ? `<ul class="note-list card">${notes.map((n) => `
+    <li><button class="note-item${n.read ? '' : ' unread'}" data-action="open-note" data-id="${n.id}">
+      <span class="note-ico k-${n.kind}" aria-hidden="true">${NOTE_ICON[n.kind]}</span>
+      <span class="note-main"><span class="note-text">${esc(noteText(n))}</span><span class="note-time">${esc(stamp(n.at))}${n.read ? '' : ' · ยังไม่อ่าน'}</span></span>
+      ${n.read ? '' : '<span class="note-dot" aria-hidden="true"></span>'}
+    </button></li>`).join('')}</ul>`
+    : '<p class="empty-note">ยังไม่มีการแจ้งเตือน เมื่อเพื่อนเพิ่ม ลบ หรือย้ายสถานที่ในกำหนดการ จะขึ้นที่นี่</p>';
+}
 
 // ---------- live updates: Supabase Realtime broadcast (Phoenix websocket, no library) ----------
 // After a save we broadcast "changed" on this trip's channel; everyone else pulls at once.
@@ -1410,7 +1472,7 @@ function toast(msg, onUndo = null, onExpire = null) {
   const t = $('toast');
   const u = $('toastUndo');
   $('toastMsg').textContent = msg;
-  u.hidden = !onUndo;
+  u.hidden = !onUndo; u.textContent = 'เลิกทำ';
   u.onclick = onUndo ? () => {
     clearTimeout(toast.t);
     pendingCleanup = null;
@@ -1462,6 +1524,26 @@ const actions = {
   'copy-driver': () => copyText($('driverZh').textContent, 'คัดลอกภาษาจีนแล้ว'),
   'copy-zh': (el) => { const s = stopById(el.dataset.id); if (s) copyText(s.zh || s.title, `คัดลอก “${s.zh || s.title}” แล้ว`); },
   'copy-raw': (el) => copyText(el.dataset.text, 'คัดลอกแล้ว'),
+  'open-notes': () => { renderNotes(); $('notes').showModal(); },
+  'read-all-notes': () => { notes = notes.map((n) => ({ ...n, read: true })); saveNotes(); renderNotes(); },
+  'open-note': (el) => {
+    const n = notes.find((x) => x.id === el.dataset.id);
+    if (!n) return;
+    notes = notes.map((x) => (x === n ? { ...x, read: true } : x)); saveNotes();
+    $('notes').close();
+    const s = n.stopId && stopById(n.stopId);
+    state.tab = 'plan';
+    if (n.kind === 'bulk') { persistLocal(); render(); scrollTo(0, 0); return; }
+    state.day = (s ? s.day : n.day) >= 0 ? (s ? s.day : n.day) : state.day;
+    persistLocal(); render(); scrollTo(0, 0);
+    if (s) { openStop(s.id); return; }
+    // deleted: show where it was and offer to put it back
+    toast(`“${n.title}” ถูกลบไปแล้ว`, n.snapshot ? () => {
+      if (!stopById(n.snapshot.id)) commit({ stops: [...state.stops, n.snapshot] });
+      toast(`กู้คืน “${n.title}” แล้ว`);
+    } : null);
+    if (n.snapshot) $('toastUndo').textContent = 'กู้คืน';
+  },
   'open-wallet': () => { renderWallet(); $('wallet').showModal(); },
   'open-settings': () => openSettings(),
   'add-setting-day': () => {
@@ -1623,6 +1705,7 @@ new IntersectionObserver(([en]) => $('nav').classList.toggle('scrolled', !en.isI
 
 render();
 persistLocal();
+renderBell();
 sync.pull();
 live.connect();
 addEventListener('online', () => sync.pull());

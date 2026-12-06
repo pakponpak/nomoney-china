@@ -204,3 +204,40 @@ export function parseLatLng(text) {
   const lat = Number(m[1]), lng = Number(m[2]);
   return Math.abs(lat) <= 90 && Math.abs(lng) <= 180 ? { lat, lng } : null;
 }
+
+// What changed in the itinerary between two versions (used for notifications about friends' edits).
+// add / remove: by id. move: day or time changed. reorder: same day and time but a different place in
+// the day's order; only the stops outside the longest unchanged run are reported, so moving one stop
+// doesn't flag every neighbour it shifted.
+export function diffStops(before, after) {
+  const was = new Map(before.map((s) => [s.id, s])), now = new Map(after.map((s) => [s.id, s]));
+  const out = [];
+  for (const s of after) if (!was.has(s.id)) out.push({ kind: 'add', stop: s });
+  for (const s of before) if (!now.has(s.id)) out.push({ kind: 'remove', stop: s });
+  const moved = new Set();
+  for (const s of after) {
+    const o = was.get(s.id);
+    if (o && (o.day !== s.day || (o.time || '') !== (s.time || ''))) { out.push({ kind: 'move', stop: s, from: o }); moved.add(s.id); }
+  }
+  for (const day of new Set(after.map((s) => s.day))) {
+    const keep = (list) => list.filter((s) => s.day === day && was.has(s.id) && now.has(s.id) && !moved.has(s.id) && was.get(s.id).day === day).map((s) => s.id);
+    const a = keep(before), b = keep(after);
+    if (a.join() === b.join()) continue;
+    const pos = new Map(a.map((id, i) => [id, i])), seq = b.map((id) => pos.get(id));
+    const stay = new Set(longestIncreasing(seq).map((i) => b[i]));
+    for (const id of b) if (!stay.has(id)) out.push({ kind: 'reorder', stop: now.get(id), from: was.get(id) });
+  }
+  return out;
+}
+// indexes (into seq) of one longest strictly increasing subsequence
+function longestIncreasing(seq) {
+  const len = seq.map(() => 1), prev = seq.map(() => -1);
+  let best = -1;
+  seq.forEach((v, i) => {
+    for (let j = 0; j < i; j++) if (seq[j] < v && len[j] + 1 > len[i]) { len[i] = len[j] + 1; prev[i] = j; }
+    if (best < 0 || len[i] > len[best]) best = i;
+  });
+  const out = [];
+  for (let i = best; i >= 0; i = prev[i]) out.unshift(i);
+  return out;
+}

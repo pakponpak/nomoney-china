@@ -1087,3 +1087,31 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .ci.done .ci-text { opacity: .6; }
 .coach-name { position: relative; margin: 0 0 2px; font-size: 13px; font-weight: 700; color: var(--tint); }
 .prep-private { margin: 6px 0 10px; font-size: 13px; color: var(--label2); }
+
+/* ---------- Notification bell + list ---------- */
+.bell-btn { position: relative; }
+.bell-dot {
+  position: absolute; top: 7px; right: 8px; width: 10px; height: 10px; border-radius: 50%;
+  background: #FFCC00; box-shadow: 0 0 0 2px var(--card-solid, #fff);
+}
+.bell-dot[hidden] { display: none; }
+.note-list { list-style: none; margin: 0; padding: 0; overflow: hidden; }
+.note-list li + li { border-top: .5px solid var(--sep); }
+.note-item {
+  display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 60px; padding: 12px 14px;
+  border: 0; background: none; text-align: left; font: inherit; color: var(--label); cursor: pointer;
+}
+.note-item:active { background: var(--fill); }
+.note-ico {
+  flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+  font-size: 18px; font-weight: 700; color: #fff; background: var(--label2);
+}
+.note-ico.k-add { background: #248A3D; }
+.note-ico.k-remove { background: #D70015; }
+.note-ico.k-move, .note-ico.k-reorder { background: #0071A4; }
+.note-main { flex: 1; display: grid; gap: 3px; }
+.note-text { font-size: 15px; line-height: 1.45; }
+.note-item.unread .note-text { font-weight: 600; }
+.note-time { font-size: 13px; color: var(--label2); }
+.note-dot { flex: none; width: 10px; height: 10px; margin-top: 10px; border-radius: 50%; background: #FFCC00; }
+.empty-note { margin: 24px 8px; color: var(--label2); text-align: center; line-height: 1.5; }

@@ -30,6 +30,10 @@
     <span class="nav-title" id="navTitle" aria-hidden="true">เงินไม่มีแต่จะเที่ยว</span>
   </div>
   <div class="nav-actions">
+    <button class="icon-btn bell-btn" data-action="open-notes" aria-label="การแจ้งเตือน" id="bellBtn">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+      <span class="bell-dot" id="bellDot" hidden></span>
+    </button>
     <button class="icon-btn" data-action="open-settings" aria-label="ตั้งค่าทริปและสำรองข้อมูล">
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.72 0-1.25.4-1.51 1z"/></svg>
     </button>
@@ -193,6 +197,15 @@
       <button type="button" class="danger-btn" data-action="delete" id="deleteBtn">ลบสถานที่นี้</button>
     </div>
   </form>
+</dialog>
+
+<dialog class="sheet" id="notes" aria-labelledby="notesTitle">
+  <div class="sheet-bar">
+    <button type="button" class="text-btn" data-action="close">ปิด</button>
+    <h2 id="notesTitle">การแจ้งเตือน</h2>
+    <button type="button" class="text-btn strong" data-action="read-all-notes" id="readAllBtn">อ่านทั้งหมด</button>
+  </div>
+  <div class="sheet-body" id="notesBody"></div>
 </dialog>
 
 <dialog class="sheet" id="wallet" aria-labelledby="walletTitle">
