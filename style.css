@@ -1115,3 +1115,9 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .note-time { font-size: 13px; color: var(--label2); }
 .note-dot { flex: none; width: 10px; height: 10px; margin-top: 10px; border-radius: 50%; background: #FFCC00; }
 .empty-note { margin: 24px 8px; color: var(--label2); text-align: center; line-height: 1.5; }
+
+/* Lifted row while dragging: rises, grows a little, casts a deeper shadow */
+.row { transition: transform .18s cubic-bezier(.2, .9, .3, 1.2), box-shadow .18s, background-color .15s; }
+.row.dragging { transform: scale(1.03); box-shadow: 0 18px 40px rgba(0, 0, 0, .18), 0 2px 6px rgba(0, 0, 0, .08); }
+.row.dragging .row-main { border-top-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .row, .row.dragging { transition: none; transform: none; } }

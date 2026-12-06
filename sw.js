@@ -1,5 +1,5 @@
 // Offline app shell: China networks are flaky, so the plan must open with no signal.
-const CACHE = 'sh-trip-v22';
+const CACHE = 'sh-trip-v23';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'lib.js', 'files.js', 'travel.js', 'tips.js', 'images/mascot.svg', 'metro-shanghai.json', 'config.js', 'manifest.webmanifest', 'icon.svg',
   // Bundled sample photos: precached so every day's plan shows pictures offline in China.
   'images/airport.webp', 'images/anfu.webp', 'images/bund.webp', 'images/bundnight.webp', 'images/coffee.webp', 'images/disney.webp', 'images/hotel.webp', 'images/hunan.webp', 'images/lamb.webp', 'images/lujiazui.webp', 'images/maglev.webp', 'images/metro.webp', 'images/miniso.webp', 'images/noodles.webp', 'images/northbund.webp', 'images/roastery.webp', 'images/rockbund.webp', 'images/suki.webp', 'images/wukang.webp', 'images/xlb.webp', 'images/yuyuan.webp'];

@@ -577,6 +577,7 @@ function renderPlan() {
     return `${s.title} ${s.en} ${s.zh} ${s.note}`.toLowerCase().includes(q);
   });
 
+  const before = rowRects();
   $('timeline').innerHTML = shownStops.length ? shownStops.map((s, i) => {
     const c = coverOf(s), n = (s.files || []).length;
     const prev = i > 0 ? shownStops[i - 1] : null;
@@ -606,6 +607,7 @@ function renderPlan() {
     </li>`;
   }).join('') : `<li class="empty">${isFiltered ? 'ไม่พบสถานที่ตามเงื่อนไขที่ค้นหา' : 'ยังไม่มีแผนสำหรับวันนี้'}<br><button class="pill filled" data-action="${isFiltered ? 'clear-filter' : 'add'}">${isFiltered ? 'ล้างตัวกรอง' : 'เพิ่มสถานที่'}</button></li>`;
 
+  glide(before);
   const wishlist = state.stops.filter((s) => s.day === -1);
   $('wishlistSection').innerHTML = wishlist.length ? `
     <div class="section-head"><h2 class="section-title">สถานที่สำรอง / Wishlist (${wishlist.length})</h2></div>
@@ -1401,6 +1403,26 @@ async function renderViewer() {
     : `<iframe src="${esc(src)}" title="${esc(f.name)}"></iframe>`;
 }
 
+// ---------- reorder animation: lift, then rows glide to their new places (FLIP) ----------
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function rowRects() {
+  const m = new Map();
+  document.querySelectorAll('#timeline .row[data-id]').forEach((r) => m.set(r.dataset.id, r.getBoundingClientRect().top));
+  return m;
+}
+function glide(before) {
+  if (calm() || !before.size) return;
+  document.querySelectorAll('#timeline .row[data-id]').forEach((r) => {
+    const was = before.get(r.dataset.id);
+    const dy = was === undefined ? 0 : was - r.getBoundingClientRect().top;
+    if (Math.abs(dy) > 1) r.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .9, .25, 1.1)' });
+  });
+}
+function settle(id) { // the dropped row sinks back from its lifted state
+  const r = document.querySelector(`#timeline .row[data-id="${id}"]`);
+  if (r && !calm()) r.animate([{ transform: 'scale(1.03)', boxShadow: '0 14px 32px rgba(0,0,0,.18)' }, { transform: 'none', boxShadow: '0 0 0 rgba(0,0,0,0)' }], { duration: 260, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
+}
+
 // ---------- drag to reorder (pointer) + arrow keys ----------
 document.addEventListener('pointerdown', (e) => {
   const g = e.target.closest('.grip');
@@ -1408,7 +1430,8 @@ document.addEventListener('pointerdown', (e) => {
   e.preventDefault();
   state.drag = { id: g.dataset.id, moved: false };
   document.body.classList.add('is-dragging');
-  renderPlan(); hydrate();
+  g.closest('.row')?.classList.add('dragging'); // lift in place (CSS transition), no re-render yet
+  navigator.vibrate?.(8);
 });
 addEventListener('pointermove', (e) => {
   if (!state.drag) return;
@@ -1420,10 +1443,11 @@ addEventListener('pointermove', (e) => {
 });
 const endDrag = () => {
   if (!state.drag) return;
-  const { moved } = state.drag;
+  const { moved, id } = state.drag;
   state.drag = null;
   document.body.classList.remove('is-dragging');
-  moved ? commit({}) : renderPlan();
+  moved ? commit({ stops: state.stops }) : renderPlan(); // stops must be in the patch, or the reorder isn't shared
+  settle(id);
 };
 addEventListener('pointerup', endDrag);
 addEventListener('pointercancel', endDrag);
