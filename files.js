@@ -65,7 +65,9 @@ export async function upload(cfg, tripId, meta, blob) {
     headers: { ...supabaseHeaders(cfg.supabaseAnonKey), 'Content-Type': meta.type },
     body: blob
   });
-  if (!r.ok) throw new Error('upload ' + r.status);
+  // already there (an earlier upload finished but its link wasn't saved): reuse it
+  const dup = !r.ok && /Duplicate|already exists/i.test(await r.text().catch(() => ''));
+  if (!r.ok && !dup) throw new Error('upload ' + r.status);
   return `${base}/storage/v1/object/public/${BUCKET}/${path}`;
 }
 

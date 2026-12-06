@@ -3,7 +3,7 @@ import {
   yuan, thb, moneyPair, moveInDay, placeByTime, timeGapMinutes, formatGap,
   CATEGORIES, inferCategory, calcSplit, renameMemberRefs, gmapsUrl
 } from './lib.js';
-import { prepare, putBlob, delBlob, upload, srcFor, toWebp, supabaseHeaders } from './files.js';
+import { prepare, putBlob, getBlob, delBlob, upload, srcFor, toWebp, supabaseHeaders } from './files.js';
 import { estimateLeg } from './travel.js';
 import { showTips, resetTips } from './tips.js';
 
@@ -288,6 +288,7 @@ const sync = {
         persistLocal();
       }
       this.status('ซิงก์แล้ว', 'ok');
+      retryUploads();
     } catch { this.status('ออฟไลน์ บันทึกในเครื่องไว้ก่อน', 'err'); }
   },
   applyRemote(remote) {
@@ -1047,7 +1048,7 @@ function openSettings() {
       <button type="button" class="pill tinted" data-action="export-json">ส่งออก JSON</button>
       <button type="button" class="pill tinted" data-action="import-json">นำเข้า JSON</button>
     </div>
-    <button type="button" class="pill tinted" style="width:100%;margin-top:12px" data-action="replay-tips">แสดงคำแนะนำการใช้งานอีกครั้ง</button>
+    <button type="button" class="pill tinted" style="width:100%;margin-top:12px" data-action="replay-tips">ให้น้องตั๊กแนะนำการใช้งานอีกครั้ง</button>
     <button type="button" class="danger-btn" data-action="reset-trip">ล้างข้อมูลกลับค่าเริ่มต้น</button>`;
   renderSettingsDays();
   $('settings').showModal();
@@ -1297,6 +1298,27 @@ $('filePicker').addEventListener('change', async (e) => {
   }
   toast('เพิ่มไฟล์แล้ว');
 });
+
+// Files added offline (or whose upload failed) live only on this device until uploaded:
+// after every successful sync, upload any we still hold so the whole group can open them.
+let uploading = false;
+async function retryUploads() {
+  if (!sync.on || uploading) return;
+  uploading = true;
+  try {
+    const files = [...state.tripFiles.map((f) => ['__trip__', f]), ...state.stops.flatMap((s) => (s.files || []).map((f) => [s.id, f]))];
+    for (const [id, f] of files) {
+      if (f.url) continue;
+      const blob = await getBlob(f.id);
+      if (blob) patchFileUrl(id, f.id, await upload(cfg, state.tripId, f, blob));
+    }
+    for (const s of state.stops) {
+      if (!s.cover?.id || s.cover.url) continue;
+      const blob = await getBlob(s.cover.id);
+      if (blob) { const url = await upload(cfg, state.tripId, s.cover, blob); updateStop(s.id, (x) => ({ ...x, cover: { ...x.cover, url } })); }
+    }
+  } catch { /* still offline; next sync tries again */ } finally { uploading = false; }
+}
 
 async function renderViewer() {
   const { stopId, index } = state.viewer;

@@ -7,7 +7,7 @@ const save = (v) => { try { localStorage.setItem(KEY, JSON.stringify(v)); } catc
 // target: CSS selector to highlight (first match that is visible); text: what to say.
 const TIPS = {
   plan: [
-    { target: '#hero', text: 'สวัสดีจ้า! การ์ดนี้บอกว่าต่อไปไปไหน กด Amap เพื่อนำทาง หรือกด “คนขับ” โชว์ชื่อจีนให้คนขับแท็กซี่ดูได้เลย' },
+    { target: '#hero', text: 'สวัสดีจ้า น้องตั๊กเองนะ จะพาดูวิธีใช้แอป! การ์ดนี้บอกว่าต่อไปไปไหน กด Amap เพื่อนำทาง หรือกด “คนขับ” โชว์ชื่อจีนให้คนขับแท็กซี่ดูได้เลย' },
     { target: '#timeline .leg-badge', text: 'ป้ายเล็ก ๆ นี้บอกว่าควรเดิน นั่ง Metro หรือเรียกรถ ใช้กี่นาทีกี่หยวน แตะสถานที่เพื่อดูว่าต้องนั่งสายไหน ลงสถานีไหน' },
     { target: '#timeline .check', text: 'ไปถึงแล้วแตะวงกลมเช็คอิน เพื่อนในกลุ่มจะเห็นภายในไม่กี่วินาที อยากสลับลำดับก็ลากที่ขีดสองเส้นด้านขวา' },
     { target: '[data-action="share"]', text: 'กดแชร์เพื่อส่งลิงก์ทริปให้เพื่อน ทุกคนจะแก้แผนเดียวกันได้ อย่าลืมเปิดแอปครั้งแรกตอนอยู่ไทยนะ ไปจีนแล้วจะได้ใช้ออฟไลน์ได้' }
@@ -36,10 +36,11 @@ function build() {
   el.className = 'coach';
   el.setAttribute('popover', 'manual'); // top layer: shows above open sheets too
   el.setAttribute('role', 'dialog');
-  el.setAttribute('aria-label', 'คำแนะนำการใช้งาน');
+  el.setAttribute('aria-label', 'น้องตั๊กแนะนำการใช้งาน');
   el.innerHTML = `
     <img class="coach-face" src="images/mascot.svg" alt="" width="112" height="120">
     <div class="coach-bubble">
+      <p class="coach-name">น้องตั๊ก</p>
       <p class="coach-text" aria-live="polite"></p>
       <div class="coach-btns">
         <button type="button" class="coach-never">ไม่ต้องแสดงอีก</button>
