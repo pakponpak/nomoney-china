@@ -6,6 +6,7 @@ import {
 import { prepare, putBlob, getBlob, delBlob, upload, srcFor, toWebp, supabaseHeaders } from './files.js';
 import { estimateLeg } from './travel.js';
 import { showTips, resetTips } from './tips.js';
+import { buildPdf } from './report-pdf.js';
 
 const DEFAULT_TRIP = () => ({
   title: 'เงินไม่มีแต่จะเที่ยว',
@@ -792,9 +793,12 @@ function renderPrep() {
 }
 
 const fileTiles = (s) => (s.files || []).map((f, i) => `
-  <button class="file-tile" data-action="view-file" data-id="${s.id}" data-index="${i}" aria-label="เปิด ${esc(f.name)} แบบเต็มจอ">
-    ${f.type.startsWith('image/') ? imgTag(f, f.name) : `${icon.doc}<span class="fname">${esc(f.name)}</span>`}
-  </button>`).join('');
+  <div class="tile-wrap">
+    <button class="file-tile" data-action="view-file" data-id="${s.id}" data-index="${i}" aria-label="เปิด ${esc(f.name)} แบบเต็มจอ">
+      ${f.type.startsWith('image/') ? imgTag(f, f.name) : `${icon.doc}<span class="fname">${esc(f.name)}</span>`}
+    </button>
+    <button type="button" class="tile-del no-print" data-action="remove-file" data-id="${s.id}" data-file="${f.id}" aria-label="ลบ ${esc(f.name)}">${icon.close}</button>
+  </div>`).join('');
 
 function renderDetail() {
   const s = stopById(state.openId);
@@ -973,11 +977,14 @@ function renderReport() {
     <section class="report-day report-proof">
       <h3>หลักฐานการจอง<span lang="en">Booking documents</span><span lang="zh">预订凭证</span></h3>
       <div class="proof-grid">${allFiles.map(({ s, f, i }) => `
-        <button class="proof" data-action="view-file" data-id="${s.id}" data-index="${i}">
-          <span class="proof-media">${f.type.startsWith('image/') ? imgTag(f, f.name) : icon.doc}</span>
-          <span class="proof-name">${esc(f.name)}</span>
-          <span class="proof-stop">${esc(s.title)}${s.en ? ` / ${esc(s.en)}` : ''}</span>
-        </button>`).join('')}
+        <div class="tile-wrap">
+          <button class="proof" data-action="view-file" data-id="${s.id}" data-index="${i}">
+            <span class="proof-media">${f.type.startsWith('image/') ? imgTag(f, f.name) : icon.doc}</span>
+            <span class="proof-name">${esc(f.name)}</span>
+            <span class="proof-stop">${esc(s.title)}${s.en ? ` / ${esc(s.en)}` : ''}</span>
+          </button>
+          <button type="button" class="tile-del no-print" data-action="remove-file" data-id="${s.id}" data-file="${f.id}" aria-label="ลบ ${esc(f.name)}">${icon.close}</button>
+        </div>`).join('')}
         <button type="button" class="proof proof-add no-print" data-action="open-upload">
           <span class="proof-media">${icon.plus}<span>เพิ่มรูป / PDF</span></span>
           <span class="proof-name">อัปโหลดเอกสาร</span>
@@ -1384,6 +1391,18 @@ async function retryUploads() {
   } catch { /* still offline; next sync tries again */ } finally { uploading = false; }
 }
 
+// Removes an uploaded file for everyone; the copy on this device is kept until the undo window closes.
+function removeFile(stopId, f) {
+  if (!confirm(`ลบไฟล์ “${f.name}” ? เพื่อนในกลุ่มจะไม่เห็นไฟล์นี้แล้ว`)) return false;
+  const pos = filesOf(stopId).findIndex((x) => x.id === f.id);
+  removeFileFrom(stopId, f.id);
+  toast(`ลบ “${f.name}” แล้ว`, () => {
+    if (stopId === '__trip__') commit({ tripFiles: state.tripFiles.toSpliced(pos, 0, f) });
+    else updateStop(stopId, (s) => ({ ...s, files: (s.files || []).toSpliced(pos, 0, f) }));
+  }, () => delBlob(f.id));
+  return true;
+}
+
 async function renderViewer() {
   const { stopId, index } = state.viewer;
   const files = filesOf(stopId);
@@ -1509,6 +1528,55 @@ function toast(msg, onUndo = null, onExpire = null) {
     if (pendingCleanup) { pendingCleanup(); pendingCleanup = null; }
   }, onUndo ? 5000 : 2400);
 }
+// ---------- itinerary PDF (made on the device; window.print() does nothing in iPhone home-screen apps) ----------
+const loadImg = (src) => new Promise((ok) => {
+  const im = new Image(); im.crossOrigin = 'anonymous';
+  im.onload = () => ok(im); im.onerror = () => ok(null); im.src = src;
+});
+let pdfBusy = false;
+async function savePdf() {
+  if (pdfBusy) return;
+  pdfBusy = true;
+  toast('กำลังสร้าง PDF…');
+  try {
+    const t = state.trip, B = [];
+    B.push({ text: t.title, size: 48, bold: true, gap: 6 }, { text: `${t.cityEn || 'Shanghai'} Travel Itinerary · ${t.city}旅行行程`, size: 28, color: '#555', gap: 20 });
+    B.push({ text: `วันที่ / Dates / 日期: ${t.datesText} / ${t.datesEn} / ${t.datesZh}` },
+      { text: `เที่ยวบิน / Flight / 航班: ${t.flight}${t.pnr ? ` (${t.pnr})` : ''}` },
+      { text: `ที่พัก / Hotel / 酒店: ${t.hotelTitle} — ${t.hotelAddr || t.hotelZh}`, gap: 10 });
+    t.days.forEach((d, di) => {
+      B.push({ rule: true }, { text: [`${d.label}, ${d.date}`, d.en, d.zh].filter(Boolean).join('  ·  '), size: 32, bold: true, color: '#9E0B22', gap: 14 });
+      const stops = state.stops.filter((s) => s.day === di);
+      if (!stops.length) B.push({ text: 'ยังไม่มีแผน / No plans yet / 暂无安排', color: '#888' });
+      for (const s of stops) {
+        B.push({ text: `${s.time || '—'}   ${s.title}`, size: 28, bold: true, gap: 2 });
+        for (const x of [s.en, s.zh, s.hours && `เปิด / Open / 营业 ${s.hours}`]) if (x) B.push({ text: x, indent: 92, size: 24, color: '#444', gap: 0 });
+        B.push({ text: '', size: 10, gap: 6 });
+      }
+    });
+    const files = [...state.tripFiles.map((f) => ({ f, s: { title: 'เอกสารทั่วไปของทริป' } })), ...state.stops.flatMap((s) => (s.files || []).map((f) => ({ f, s })))];
+    if (files.length) {
+      B.push({ page: true }, { text: 'หลักฐานการจอง / Booking documents / 预订凭证', size: 34, bold: true, gap: 20 });
+      for (const { f, s } of files) {
+        const caption = `${f.name} — ${s.title}`;
+        const im = f.type.startsWith('image/') ? await loadImg(await srcFor(f)) : null;
+        B.push(im ? { image: im, caption } : { text: `📄 ${caption} (ไฟล์ PDF แยก / separate PDF file)`, gap: 16 });
+      }
+    }
+    const name = `${t.title || 'trip'}-itinerary.pdf`.replace(/[\\/:*?"<>|]/g, '');
+    const file = new File([await buildPdf(B)], name, { type: 'application/pdf' });
+    const download = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove(); };
+    const share = () => navigator.share({ files: [file], title: name });
+    if (navigator.canShare?.({ files: [file] })) {
+      // iPhone: the share sheet has "Save to Files"; it needs a fresh tap if building took too long
+      try { await share(); toast('สร้าง PDF แล้ว'); }
+      catch (e) { if (e.name === 'AbortError') toast('สร้าง PDF แล้ว'); else { toast('PDF พร้อมแล้ว', () => share().catch(() => {})); $('toastUndo').textContent = 'บันทึก'; } }
+    } else { download(); toast('ดาวน์โหลด PDF แล้ว'); }
+  } catch (e) {
+    console.error(e); toast('สร้าง PDF ไม่สำเร็จ ลองใหม่อีกครั้ง');
+  } finally { pdfBusy = false; }
+}
+
 function openStop(id) { state.openId = id; renderDetail(); if (!$('detail').open) $('detail').showModal(); showTips('detail'); }
 
 const actions = {
@@ -1682,16 +1750,17 @@ const actions = {
     if (!state.viewer) return;
     const { stopId, index } = state.viewer;
     const f = filesOf(stopId)[index];
-    if (!f || !confirm(`ลบไฟล์ “${f.name}”?`)) return;
-    delBlob(f.id);
-    removeFileFrom(stopId, f.id);
+    if (!f || !removeFile(stopId, f)) return;
     state.viewer.index = Math.max(0, index - 1);
     renderViewer();
-    toast('ลบไฟล์แล้ว');
+  },
+  'remove-file': (el) => {
+    const f = filesOf(el.dataset.id).find((x) => x.id === el.dataset.file);
+    if (f) removeFile(el.dataset.id, f);
   },
   'goto-day': (el) => { state.tab = 'plan'; state.day = Number(el.dataset.day); persistLocal(); render(); scrollTo(0, 0); },
   'goto-stop': (el) => { const s = stopById(el.dataset.id); if (!s) return; state.tab = 'plan'; if (s.day >= 0) state.day = s.day; persistLocal(); render(); openStop(s.id); },
-  print: () => print(),
+  print: () => savePdf(),
   'pick-cover': () => $('coverPicker').click(),
   'clear-cover': () => { state.editing.cover = null; form.elements.photo.value = ''; updatePreview(); },
   share: async () => {

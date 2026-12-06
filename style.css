@@ -1121,3 +1121,22 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .row.dragging { transform: scale(1.03); box-shadow: 0 18px 40px rgba(0, 0, 0, .18), 0 2px 6px rgba(0, 0, 0, .08); }
 .row.dragging .row-main { border-top-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .row, .row.dragging { transition: none; transform: none; } }
+
+/* ---------- Delete buttons on uploaded files ---------- */
+.tile-wrap { position: relative; min-width: 0; }
+.tile-wrap > .file-tile, .tile-wrap > .proof { width: 100%; }
+.tile-del {
+  position: absolute; top: -6px; right: -6px; z-index: 2; width: 30px; height: 30px; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--card-solid, #fff);
+  background: rgba(29, 29, 31, .82); color: #fff; cursor: pointer;
+}
+.tile-del::after { content: ""; position: absolute; inset: -8px; } /* 46px touch target */
+.tile-del svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2.6; fill: none; }
+.tile-del:active { transform: scale(.92); }
+.viewer-del {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 12px; border: 0; border-radius: 999px;
+  background: rgba(255, 69, 58, .18); color: #FF6961; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.viewer-del svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; }
+.viewer-del[hidden] { display: none; }
+@media print { .tile-del { display: none !important; } }
