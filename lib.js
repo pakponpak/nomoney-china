@@ -226,6 +226,9 @@ export function diffStops(before, after) {
     if (!o) continue;
     const retimed = (o.time || '') !== (s.time || '') && !(o.day === s.day && slots(before, s.day) === slots(after, s.day));
     if (o.day !== s.day || retimed) { out.push({ kind: 'move', stop: s, from: o }); moved.add(s.id); }
+    const had = new Set((o.files || []).map((f) => f.id)), has = new Set((s.files || []).map((f) => f.id));
+    for (const f of s.files || []) if (!had.has(f.id)) out.push({ kind: 'file-add', stop: s, file: f.name });
+    for (const f of o.files || []) if (!has.has(f.id)) out.push({ kind: 'file-remove', stop: s, file: f.name });
   }
   for (const day of new Set(after.map((s) => s.day))) {
     const keep = (list) => list.filter((s) => s.day === day && was.has(s.id) && now.has(s.id) && !moved.has(s.id) && was.get(s.id).day === day).map((s) => s.id);

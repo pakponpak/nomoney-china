@@ -232,6 +232,7 @@ function persistLocal() {
 // The prep checklist is personal: it stays on this device and is never sent to the shared trip.
 const PERSONAL = new Set(['checklist']);
 function commit(patch, opts = {}) {
+  if (patch.stops && patch.stops !== state.stops) addNotes(diffStops(state.stops, patch.stops), Date.now(), true); // own changes: logged, already read
   Object.assign(state, patch);
   const shared = Object.keys(patch).some((k) => !PERSONAL.has(k));
   if (shared) state.updatedAt = Date.now();
@@ -348,36 +349,40 @@ let notes = storedNotes?.tripId === state.tripId ? storedNotes.list : [];
 let joined = storedNotes?.tripId === state.tripId;
 const markJoined = () => { if (!joined) { joined = true; saveNotes(); } };
 const saveNotes = () => { try { localStorage.setItem(NOTES_KEY, JSON.stringify({ tripId: state.tripId, list: notes })); } catch {} renderBell(); };
-function addNotes(changes, at) {
+function addNotes(changes, at, mine = false) {
   if (!changes.length) return;
   if (changes.length > 6) { // a reset / import / big rework: one summary note instead of a flood
     const n = (k) => changes.filter((c) => c.kind === k).length;
-    notes = [{ id: crypto.randomUUID(), kind: 'bulk', at: at || Date.now(), read: false, title: '',
+    notes = [{ id: crypto.randomUUID(), kind: 'bulk', at: at || Date.now(), read: mine, mine, title: '',
       counts: { add: n('add'), remove: n('remove'), move: n('move') + n('reorder') } }, ...notes].slice(0, 60);
     saveNotes();
     return;
   }
   const fresh = changes.map((c) => ({
-    id: crypto.randomUUID(), kind: c.kind, at: at || Date.now(), read: false,
+    id: crypto.randomUUID(), kind: c.kind, at: at || Date.now(), read: mine, mine, file: c.file,
     stopId: c.stop.id, title: c.stop.title, day: c.stop.day, time: c.stop.time || '',
     fromDay: c.from?.day, fromTime: c.from?.time || '',
     snapshot: c.kind === 'remove' ? c.stop : undefined // lets the reader put a deleted stop back
   }));
   notes = [...fresh, ...notes].slice(0, 60);
   saveNotes();
+  if (mine && $('notes').open) renderNotes();
 }
 const dayName = (d) => d === -1 ? 'รายการสำรอง' : `${state.trip.days[d]?.label || `วันที่ ${d + 1}`}${state.trip.days[d]?.date ? ` (${state.trip.days[d].date})` : ''}`;
 const when = (d, t) => `${dayName(d)}${t ? ` เวลา ${t}` : ''}`;
-function noteText(n) {
+const noteText = (n) => `${n.mine ? 'คุณ' : 'เพื่อน'}${what(n)}`;
+function what(n) {
   const t = `“${n.title}”`;
+  if (n.kind === 'file-add') return `แนบไฟล์ “${n.file}” ใน ${t}`;
+  if (n.kind === 'file-remove') return `ลบไฟล์ “${n.file}” จาก ${t}`;
   if (n.kind === 'add') return `เพิ่ม ${t} ใน${when(n.day, n.time)}`;
   if (n.kind === 'remove') return `ลบ ${t} ออกจาก${when(n.day, n.time)}`;
   if (n.kind === 'move') return n.fromDay === n.day ? `เปลี่ยนเวลา ${t} ใน${dayName(n.day)} จาก ${n.fromTime || '–'} เป็น ${n.time || '–'}`
     : `ย้าย ${t} จาก${when(n.fromDay, n.fromTime)} ไป${when(n.day, n.time)}`;
-  if (n.kind === 'bulk') return `กำหนดการถูกแก้ไขหลายรายการ: ${[n.counts.add && `เพิ่ม ${n.counts.add}`, n.counts.remove && `ลบ ${n.counts.remove}`, n.counts.move && `ย้าย ${n.counts.move}`].filter(Boolean).join(', ')} รายการ`;
+  if (n.kind === 'bulk') return `แก้กำหนดการหลายรายการ: ${[n.counts.add && `เพิ่ม ${n.counts.add}`, n.counts.remove && `ลบ ${n.counts.remove}`, n.counts.move && `ย้าย ${n.counts.move}`].filter(Boolean).join(', ')} รายการ`;
   return `เปลี่ยนลำดับ ${t} ใน${dayName(n.day)}${n.fromTime && n.time && n.fromTime !== n.time ? ` เวลาเปลี่ยนจาก ${n.fromTime} เป็น ${n.time}` : ''}`;
 }
-const NOTE_ICON = { add: '+', remove: '−', move: '↻', reorder: '↕', bulk: '≡' };
+const NOTE_ICON = { add: '+', remove: '−', move: '↻', reorder: '↕', bulk: '≡', 'file-add': '+', 'file-remove': '−' };
 const stamp = (ms) => new Date(ms).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 function renderBell() {
   const unread = notes.filter((n) => !n.read).length;
@@ -392,7 +397,7 @@ function renderNotes() {
       <span class="note-main"><span class="note-text">${esc(noteText(n))}</span><span class="note-time">${esc(stamp(n.at))}${n.read ? '' : ' · ยังไม่อ่าน'}</span></span>
       ${n.read ? '' : '<span class="note-dot" aria-hidden="true"></span>'}
     </button></li>`).join('')}</ul>`
-    : '<p class="empty-note">ยังไม่มีการแจ้งเตือน เมื่อเพื่อนเพิ่ม ลบ หรือย้ายสถานที่ในกำหนดการ จะขึ้นที่นี่</p>';
+    : '<p class="empty-note">ยังไม่มีการแจ้งเตือน เมื่อคุณหรือเพื่อนเพิ่ม ลบ ย้ายสถานที่ หรือแนบ/ลบไฟล์ จะขึ้นที่นี่ (จุดเหลืองขึ้นเฉพาะที่เพื่อนเปลี่ยน)</p>';
 }
 
 // ---------- live updates: Supabase Realtime broadcast (Phoenix websocket, no library) ----------
@@ -587,7 +592,7 @@ function renderPlan() {
     const cat = inferCategory(s);
     const showAmt = Number(s.actual) || Number(s.cost) || 0;
     return `
-    <li class="row${s.done ? ' done' : ''}${s === next ? ' next' : ''}${state.drag?.id === s.id ? ' dragging' : ''}" data-idx="${i}" data-id="${s.id}">
+    <li class="row${s.done ? ' done' : ''}${s === next ? ' next' : ''}" data-idx="${i}" data-id="${s.id}">
       <button class="check" data-action="toggle" data-id="${s.id}" aria-pressed="${s.done}" aria-label="${s.done ? 'ยกเลิกเช็คอิน' : 'เช็คอิน'} ${esc(s.title)}"><span>${icon.check}</span></button>
       <button class="row-main" data-action="open" data-id="${s.id}">
         <span class="thumb" aria-hidden="true">${catIcon(s)}${c ? imgTag(c, '') : ''}</span>
@@ -1434,39 +1439,61 @@ function glide(before) {
   document.querySelectorAll('#timeline .row[data-id]').forEach((r) => {
     const was = before.get(r.dataset.id);
     const dy = was === undefined ? 0 : was - r.getBoundingClientRect().top;
-    if (Math.abs(dy) > 1) r.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2, .9, .25, 1.1)' });
+    if (Math.abs(dy) > 1) r.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.2, .8, .2, 1)' });
   });
-}
-function settle(id) { // the dropped row sinks back from its lifted state
-  const r = document.querySelector(`#timeline .row[data-id="${id}"]`);
-  if (r && !calm()) r.animate([{ transform: 'scale(1.03)', boxShadow: '0 14px 32px rgba(0,0,0,.18)' }, { transform: 'none', boxShadow: '0 0 0 rgba(0,0,0,0)' }], { duration: 260, easing: 'cubic-bezier(.3, 1.4, .5, 1)' });
 }
 
 // ---------- drag to reorder (pointer) + arrow keys ----------
+// The lifted row follows the finger; the others slide aside with CSS transitions (no re-render while
+// dragging, so nothing flickers). On drop the plan is saved once and glide() lands the row in its slot.
+let drag = null;
 document.addEventListener('pointerdown', (e) => {
   const g = e.target.closest('.grip');
-  if (!g) return;
+  if (!g || drag) return;
   e.preventDefault();
-  state.drag = { id: g.dataset.id, moved: false };
+  const row = g.closest('.row'), rows = [...document.querySelectorAll('#timeline .row[data-id]')];
+  drag = { row, rows, from: rows.indexOf(row), to: rows.indexOf(row), y0: e.clientY, s0: scrollY,
+    tops: rows.map((r) => r.offsetTop), hs: rows.map((r) => r.offsetHeight) };
+  g.setPointerCapture?.(e.pointerId);
   document.body.classList.add('is-dragging');
-  g.closest('.row')?.classList.add('dragging'); // lift in place (CSS transition), no re-render yet
+  row.classList.add('dragging');
   navigator.vibrate?.(8);
 });
+function dragTo(clientY) {
+  const d = drag, dy = clientY - d.y0 + scrollY - d.s0, h = d.hs[d.from];
+  d.row.style.transform = `translateY(${dy}px) scale(1.03)`;
+  const mid = d.tops[d.from] + h / 2 + dy;
+  let to = d.from;
+  for (let i = d.from + 1; i < d.rows.length; i++) if (mid > d.tops[i] + d.hs[i] / 2) to = i;
+  for (let i = d.from - 1; i >= 0; i--) if (mid < d.tops[i] + d.hs[i] / 2) to = i;
+  if (to === d.to) return;
+  d.to = to;
+  d.rows.forEach((r, i) => {
+    if (i === d.from) return;
+    const shift = d.from < i && i <= to ? -h : to <= i && i < d.from ? h : 0;
+    r.style.transform = shift ? `translateY(${shift}px)` : '';
+  });
+  navigator.vibrate?.(4);
+}
 addEventListener('pointermove', (e) => {
-  if (!state.drag) return;
-  if (e.clientY < 90) scrollBy(0, -12); else if (e.clientY > innerHeight - 120) scrollBy(0, 12);
-  const row = document.elementFromPoint(e.clientX, e.clientY)?.closest('.row[data-idx]');
-  if (!row || row.dataset.id === state.drag.id) return;
-  const next = moveInDay(state.stops, state.day, state.drag.id, Number(row.dataset.idx));
-  if (next !== state.stops) { state.stops = next; state.drag.moved = true; renderPlan(); hydrate(); }
+  if (!drag) return;
+  drag.lastY = e.clientY;
+  dragTo(e.clientY);
+  // near the top/bottom edge: keep scrolling while the finger rests there
+  const edge = e.clientY < 110 ? -1 : e.clientY > innerHeight - 140 ? 1 : 0;
+  cancelAnimationFrame(drag.raf);
+  if (edge) { const tick = () => { if (!drag) return; scrollBy(0, edge * 10); dragTo(drag.lastY); drag.raf = requestAnimationFrame(tick); }; drag.raf = requestAnimationFrame(tick); }
 });
 const endDrag = () => {
-  if (!state.drag) return;
-  const { moved, id } = state.drag;
-  state.drag = null;
+  if (!drag) return;
+  const { row, rows, from, to, raf } = drag;
+  drag = null;
+  cancelAnimationFrame(raf);
   document.body.classList.remove('is-dragging');
-  moved ? commit({ stops: state.stops }) : renderPlan(); // stops must be in the patch, or the reorder isn't shared
-  settle(id);
+  row.classList.remove('dragging');
+  if (to === from) { rows.forEach((r) => (r.style.transform = '')); return; } // CSS transition eases it back
+  // the transforms stay on until the re-render, so glide() starts each row from where it is on screen
+  commit({ stops: moveInDay(state.stops, state.day, row.dataset.id, Number(rows[to].dataset.idx)) });
 };
 addEventListener('pointerup', endDrag);
 addEventListener('pointercancel', endDrag);

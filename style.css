@@ -1106,8 +1106,8 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
   flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
   font-size: 18px; font-weight: 700; color: #fff; background: var(--label2);
 }
-.note-ico.k-add { background: #248A3D; }
-.note-ico.k-remove { background: #D70015; }
+.note-ico.k-add, .note-ico.k-file-add { background: #248A3D; }
+.note-ico.k-remove, .note-ico.k-file-remove { background: #D70015; }
 .note-ico.k-move, .note-ico.k-reorder { background: #0071A4; }
 .note-main { flex: 1; display: grid; gap: 3px; }
 .note-text { font-size: 15px; line-height: 1.45; }
@@ -1140,3 +1140,7 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .viewer-del svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 2; fill: none; }
 .viewer-del[hidden] { display: none; }
 @media print { .tile-del { display: none !important; } }
+/* drag v2: siblings glide aside; the lifted row tracks the finger with no lag */
+.row { transition: transform .22s cubic-bezier(.2, .8, .2, 1), box-shadow .18s, background-color .15s; }
+.row.dragging { z-index: 3; transition: box-shadow .18s, background-color .15s; will-change: transform; }
+body.is-dragging .row:not(.dragging) { will-change: transform; }
