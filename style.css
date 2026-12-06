@@ -1085,3 +1085,4 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 .row.done .row-main .row-time, .row.done .row-main .row-cost { color: var(--label2); }
 .ci.done .ci-text { opacity: .6; }
 .coach-name { position: relative; margin: 0 0 2px; font-size: 13px; font-weight: 700; color: var(--tint); }
+.prep-private { margin: 6px 0 10px; font-size: 13px; color: var(--label2); }

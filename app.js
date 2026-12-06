@@ -228,12 +228,15 @@ function persistLocal() {
     localStorage.setItem(KEY, JSON.stringify({ tripId, trip, stops, checklist, expenses, settlements, tripFiles, updatedAt, loadedRemoteAt, day, tab }));
   } catch {}
 }
+// The prep checklist is personal: it stays on this device and is never sent to the shared trip.
+const PERSONAL = new Set(['checklist']);
 function commit(patch, opts = {}) {
   Object.assign(state, patch);
-  state.updatedAt = Date.now();
+  const shared = Object.keys(patch).some((k) => !PERSONAL.has(k));
+  if (shared) state.updatedAt = Date.now();
   persistLocal();
   render(opts);
-  sync.push();
+  if (shared) sync.push();
 }
 const stopById = (id) => state.stops.find((s) => s.id === id);
 // 'cover:<stopId>' lets the full-screen viewer show a stop's cover photo like an attachment.
@@ -294,7 +297,6 @@ const sync = {
   applyRemote(remote) {
     if (remote.trip) state.trip = normalizeTrip(remote.trip);
     state.stops = (remote.stops || []).map((s) => ({ files: [], en: '', actual: 0, paidBy: '', ...s, ...seedLL(s), cat: inferCategory(s) }));
-    state.checklist = remote.checklist || state.checklist;
     state.expenses = remote.expenses || state.expenses;
     state.settlements = remote.settlements || state.settlements;
     state.tripFiles = remote.tripFiles || state.tripFiles;
@@ -321,7 +323,6 @@ const sync = {
       p_data: {
         trip: state.trip,
         stops: state.stops,
-        checklist: state.checklist,
         expenses: state.expenses,
         settlements: state.settlements,
         tripFiles: state.tripFiles,
@@ -700,6 +701,7 @@ function renderPrep() {
   const done = state.checklist.filter((c) => c.done).length, total = state.checklist.length;
   $('prepSummary').innerHTML = `
     <div class="summary-row"><span>เตรียมแล้ว</span><b>${done} จาก ${total}</b></div>
+    <p class="prep-private">รายการนี้เป็นของคุณคนเดียว เก็บไว้ในเครื่องนี้ ไม่แชร์กับเพื่อน</p>
     <div class="bar" role="progressbar" aria-label="เตรียมแล้ว" aria-valuemin="0" aria-valuemax="${total}" aria-valuenow="${done}"><i style="width:${total ? (done / total) * 100 : 0}%"></i></div>`;
 
   const q = state.prepSearch.trim().toLowerCase();
