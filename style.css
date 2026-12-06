@@ -1044,13 +1044,14 @@ body.is-dragging { user-select: none; -webkit-user-select: none; cursor: grabbin
 
 /* ---------- Mascot coach marks ---------- */
 .coach {
-  inset: auto 0 calc(92px + env(safe-area-inset-bottom)) 0; margin: 0 auto; width: min(560px, calc(100vw - 20px));
+  position: fixed; inset: auto 0 calc(92px + env(safe-area-inset-bottom)) 0; margin: 0 auto; width: min(560px, calc(100vw - 20px)); max-width: none; max-height: none; color: inherit;
   padding: 0; border: 0; background: none; overflow: visible;
   display: none; align-items: flex-end; gap: 0;
 }
-.coach:popover-open { display: flex; animation: coach-in .35s var(--ease-spring) both; }
+.coach[open] { display: flex; animation: coach-in .35s var(--ease-spring) both; }
+.coach::backdrop { background: transparent; }
 @keyframes coach-in { from { opacity: 0; transform: translateY(14px); } }
-@media (prefers-reduced-motion: reduce) { .coach:popover-open { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .coach[open] { animation: none; } }
 .coach-face {
   flex: none; width: 104px; height: auto; margin-right: -6px; position: relative; z-index: 1;
   filter: drop-shadow(0 6px 14px rgba(0, 0, 0, .22));

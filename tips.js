@@ -29,13 +29,13 @@ const TIPS = {
   ]
 };
 
-let el = null, queue = [], group = '', lit = null;
+let el = null, queue = [], group = '', lit = null, starting = false;
 
+// A modal <dialog>: shown on top of any open sheet, so its buttons can always be tapped
+// (a plain overlay or popover ends up behind / inert under a sheet that opens later).
 function build() {
-  el = document.createElement('div');
+  el = document.createElement('dialog');
   el.className = 'coach';
-  el.setAttribute('popover', 'manual'); // top layer: shows above open sheets too
-  el.setAttribute('role', 'dialog');
   el.setAttribute('aria-label', 'น้องตั๊กแนะนำการใช้งาน');
   el.innerHTML = `
     <img class="coach-face" src="images/mascot.svg" alt="" width="112" height="120">
@@ -53,14 +53,16 @@ function build() {
   el.querySelector('.coach-next').onclick = () => step();
   el.querySelector('.coach-skip').onclick = () => close();
   el.querySelector('.coach-never').onclick = () => { save({ ...load(), off: true }); close(); };
-  addEventListener('keydown', (e) => { if (e.key === 'Escape' && el.matches(':popover-open')) close(); });
+  el.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); // Esc / Android back
+  el.addEventListener('click', (e) => { if (e.target === el) close(); }); // tap outside the bubble
 }
 
+const isOpen = () => !!el?.open;
 function unlight() { lit?.classList.remove('coach-lit'); lit = null; }
 function close() {
   unlight(); queue = [];
   const v = load(); save({ ...v, seen: [...new Set([...(v.seen || []), group])] });
-  if (el?.matches(':popover-open')) el.hidePopover();
+  if (isOpen()) el.close();
 }
 
 function step() {
@@ -75,21 +77,18 @@ function step() {
   el.querySelector('.coach-step').textContent = `${tip.n}/${tip.of}`;
   el.querySelector('.coach-next').textContent = queue.length ? 'ถัดไป' : 'เข้าใจแล้ว';
   el.querySelector('.coach-skip').hidden = !queue.length;
-  // re-showing moves the bubble above a sheet that opened after it
-  if (el.matches(':popover-open')) el.hidePopover();
-  el.showPopover();
+  if (!isOpen()) el.showModal();
   el.querySelector('.coach-next').focus({ preventScroll: true });
 }
 
 export function showTips(name) {
   const v = load();
-  if (v.off || (v.seen || []).includes(name) || !TIPS[name] || !HTMLElement.prototype.showPopover) return;
-  if (el?.matches(':popover-open')) return; // one tour at a time
+  if (v.off || (v.seen || []).includes(name) || !TIPS[name] || isOpen() || starting) return; // one tour at a time
   if (!el) build();
-  group = name;
+  group = name; starting = true;
   const list = TIPS[name];
   queue = list.map((t, i) => ({ ...t, n: i + 1, of: list.length }));
-  setTimeout(step, 500); // let the screen finish rendering first
+  setTimeout(() => { starting = false; step(); }, 500); // let the screen finish rendering first
 }
 
 export function resetTips() { save({}); }
