@@ -374,7 +374,7 @@ function noteText(n) {
   if (n.kind === 'move') return n.fromDay === n.day ? `เปลี่ยนเวลา ${t} ใน${dayName(n.day)} จาก ${n.fromTime || '–'} เป็น ${n.time || '–'}`
     : `ย้าย ${t} จาก${when(n.fromDay, n.fromTime)} ไป${when(n.day, n.time)}`;
   if (n.kind === 'bulk') return `กำหนดการถูกแก้ไขหลายรายการ: ${[n.counts.add && `เพิ่ม ${n.counts.add}`, n.counts.remove && `ลบ ${n.counts.remove}`, n.counts.move && `ย้าย ${n.counts.move}`].filter(Boolean).join(', ')} รายการ`;
-  return `เปลี่ยนลำดับ ${t} ใน${dayName(n.day)}`;
+  return `เปลี่ยนลำดับ ${t} ใน${dayName(n.day)}${n.fromTime && n.time && n.fromTime !== n.time ? ` เวลาเปลี่ยนจาก ${n.fromTime} เป็น ${n.time}` : ''}`;
 }
 const NOTE_ICON = { add: '+', remove: '−', move: '↻', reorder: '↕', bulk: '≡' };
 const stamp = (ms) => new Date(ms).toLocaleString('th-TH', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });

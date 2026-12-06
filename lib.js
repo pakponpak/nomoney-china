@@ -92,7 +92,11 @@ export function moveInDay(stops, day, id, to) {
   if (from < 0 || to < 0 || to >= ids.length || from === to) return stops;
   ids.splice(to, 0, ids.splice(from, 1)[0]);
   const byId = new Map(stops.map((s) => [s.id, s]));
-  return stops.filter((s) => s.day !== day).concat(ids.map((x) => byId.get(x)));
+  // the day keeps its time slots; they're handed out again top to bottom in the new order
+  const slots = ids.map((x) => byId.get(x).time).filter(Boolean).sort();
+  let k = 0;
+  const moved = ids.map((x) => { const s = byId.get(x); return s.time ? { ...s, time: slots[k++] } : s; });
+  return stops.filter((s) => s.day !== day).concat(moved);
 }
 
 // New stops, or stops whose day/time changed, slot in before the first later stop of that day.
@@ -214,10 +218,14 @@ export function diffStops(before, after) {
   const out = [];
   for (const s of after) if (!was.has(s.id)) out.push({ kind: 'add', stop: s });
   for (const s of before) if (!now.has(s.id)) out.push({ kind: 'remove', stop: s });
+  // a day whose set of times is unchanged was reordered (times handed out again), not re-timed
+  const slots = (list, day) => list.filter((s) => s.day === day && was.has(s.id) && now.has(s.id)).map((s) => s.time || '').sort().join();
   const moved = new Set();
   for (const s of after) {
     const o = was.get(s.id);
-    if (o && (o.day !== s.day || (o.time || '') !== (s.time || ''))) { out.push({ kind: 'move', stop: s, from: o }); moved.add(s.id); }
+    if (!o) continue;
+    const retimed = (o.time || '') !== (s.time || '') && !(o.day === s.day && slots(before, s.day) === slots(after, s.day));
+    if (o.day !== s.day || retimed) { out.push({ kind: 'move', stop: s, from: o }); moved.add(s.id); }
   }
   for (const day of new Set(after.map((s) => s.day))) {
     const keep = (list) => list.filter((s) => s.day === day && was.has(s.id) && now.has(s.id) && !moved.has(s.id) && was.get(s.id).day === day).map((s) => s.id);
