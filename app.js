@@ -944,7 +944,6 @@ function renderReport() {
         <div><dt>วันที่ / Dates / 日期</dt><dd>${esc(t.datesText)} / ${esc(t.datesEn)} / ${esc(t.datesZh)}</dd></div>
         <div><dt>เที่ยวบิน / Flight / 航班</dt><dd>${esc(t.flight)}${t.pnr ? ` (${esc(t.pnr)})` : ''}</dd></div>
         <div><dt>ที่พัก / Hotel / 酒店</dt><dd>${esc(t.hotelTitle)} — ${esc(t.hotelAddr || t.hotelZh)}</dd></div>
-        <div><dt>งบรวม / Total budget / 总预算</dt><dd>${esc(moneyPair(sumCost(state.stops.filter((s) => s.day >= 0)), t.rate))}</dd></div>
       </dl>
     </header>
     ${t.days.map((d, di) => {
@@ -962,12 +961,11 @@ function renderReport() {
               <button class="report-name" data-action="goto-stop" data-id="${s.id}">${esc(s.title)}</button>
               ${s.en ? `<div class="report-en" lang="en">${esc(s.en)}</div>` : ''}
               ${s.zh ? `<div class="report-zh" lang="zh">${esc(s.zh)}</div>` : ''}
-              <div class="report-meta-line">${[s.hours && `เปิด / Open / 营业 ${esc(s.hours)}`, s.travel && s.travel !== '—' && esc(s.travel), Number(s.cost) && `ค่าใช้จ่าย / Cost / 费用 ${esc(moneyPair(s.cost, t.rate))}`].filter(Boolean).join('<br>')}</div>
+              <div class="report-meta-line">${[s.hours && `เปิด / Open / 营业 ${esc(s.hours)}`, s.travel && s.travel !== '—' && esc(s.travel)].filter(Boolean).join('<br>')}</div>
               <a class="report-map" href="${esc(gmapsUrl(s, state.trip.city))}" target="_blank" rel="noopener">Google Maps</a>
               ${(s.files || []).length ? `<div class="report-files">${s.files.map((f, i) => `<button class="chip" data-action="view-file" data-id="${s.id}" data-index="${i}">${icon.clip}${esc(f.name)}</button>`).join('')}</div>` : ''}
             </div>
           </li>`).join('')}</ol>` : '<p class="report-empty">ยังไม่มีแผน / No plans yet / 暂无安排</p>'}
-        <p class="report-total">รวม / Total / 合计 <b>${esc(moneyPair(sumCost(stops), t.rate))}</b></p>
       </section>`;
     }).join('')}
     <section class="report-day report-proof">
