@@ -186,7 +186,7 @@ function normalizeTrip(t) {
 }
 
 const state = {
-  tripId: params.get('trip') || saved?.tripId || crypto.randomUUID(),
+  tripId: params.get('trip') || window.TRIP_CONFIG?.tripId || saved?.tripId || crypto.randomUUID(),
   trip: normalizeTrip(saved?.trip),
   stops: (saved?.stops || SEED()).map((s) => ({
     files: [],
@@ -216,7 +216,7 @@ const state = {
   viewer: null,
   drag: null
 };
-if (params.get('trip') && params.get('trip') !== saved?.tripId) {
+if (state.tripId !== saved?.tripId) { // joined a different (shared) trip: take its data from the server
   state.updatedAt = 0;
   state.loadedRemoteAt = 0;
 }
@@ -308,6 +308,7 @@ const sync = {
     clearTimeout(this.timer);
     this.status('กำลังบันทึก…', '');
     this.timer = setTimeout(() => this.save().then(() => {
+      live.ping();
       state.loadedRemoteAt = state.updatedAt;
       persistLocal();
       this.status('ซิงก์แล้ว', 'ok');
@@ -327,6 +328,36 @@ const sync = {
       }
     });
   }
+};
+
+// ---------- live updates: Supabase Realtime broadcast (Phoenix websocket, no library) ----------
+// After a save we broadcast "changed" on this trip's channel; everyone else pulls at once.
+// The 20 s poll below stays as the fallback when the socket is down.
+const live = {
+  ws: null, ref: 0, beat: 0, retry: 1000,
+  get topic() { return 'realtime:trip-' + state.tripId; },
+  send(topic, event, payload) {
+    if (this.ws?.readyState === 1) this.ws.send(JSON.stringify({ topic, event, payload, ref: String(++this.ref) }));
+  },
+  connect() {
+    if (!sync.on || this.ws) return;
+    const url = cfg.supabaseUrl.replace(/^http/, 'ws').replace(/\/$/, '') + '/realtime/v1/websocket?vsn=1.0.0&apikey=' + encodeURIComponent(cfg.supabaseAnonKey);
+    const ws = this.ws = new WebSocket(url);
+    ws.onopen = () => {
+      this.retry = 1000;
+      this.send(this.topic, 'phx_join', { config: { broadcast: { self: false }, presence: { key: '' }, private: false } });
+      this.beat = setInterval(() => this.send('phoenix', 'heartbeat', {}), 25000);
+    };
+    ws.onmessage = (m) => {
+      const d = JSON.parse(m.data);
+      if (d.event === 'broadcast' && d.payload?.event === 'changed') sync.pull();
+    };
+    ws.onclose = () => {
+      clearInterval(this.beat); this.ws = null;
+      setTimeout(() => this.connect(), this.retry = Math.min(this.retry * 2, 30000));
+    };
+  },
+  ping() { this.send(this.topic, 'broadcast', { type: 'broadcast', event: 'changed', payload: { at: state.updatedAt } }); }
 };
 
 // ---------- images & clipboard ----------
@@ -1569,6 +1600,7 @@ new IntersectionObserver(([en]) => $('nav').classList.toggle('scrolled', !en.isI
 render();
 persistLocal();
 sync.pull();
+live.connect();
 addEventListener('online', () => sync.pull());
 document.addEventListener('visibilitychange', () => document.visibilityState === 'visible' && sync.pull());
 // Friends' check-ins and edits show up within ~20 s while the app stays open.
